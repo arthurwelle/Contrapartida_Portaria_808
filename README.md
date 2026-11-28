@@ -1,4 +1,4 @@
-# Explorador municipal — Projeto FIA / Portaria 808
+# Explorador municipal — Portaria 808
 
 Site estático (MapLibre GL + PMTiles + D3) para explorar, município a município,
 os índices de demanda potencial e de capacidade de absorção, a matriz de tipos
