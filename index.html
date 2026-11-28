@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explorador municipal — contrapartidas da Portaria 808</title>
+  <meta name="description" content="Demanda potencial por parcerias, capacidade de absorção e tipos de município para a contrapartida de 0,5% da Portaria MF 808/2023. Mapa, dispersão e tabela dos 5.570 municípios.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ffffff'/%3E%3Crect x='2.5' y='2.5' width='5' height='5' fill='%23f47230'/%3E%3Crect x='8.5' y='2.5' width='5' height='5' fill='%23257de0'/%3E%3Crect x='2.5' y='8.5' width='5' height='5' fill='%23f2a600'/%3E%3Crect x='8.5' y='8.5' width='5' height='5' fill='%2300b894'/%3E%3C/svg%3E">
+  <script>
+    // tema salvo antes do primeiro paint
+    try { const t = localStorage.getItem('fia-tema'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="preload" as="font" type="font/woff2" href="./fonts/ahn-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="./css/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script defer src="./js/vendor/maplibre-gl.js"></script>
+  <script defer src="./js/vendor/pmtiles.js"></script>
+  <script defer src="./js/vendor/d3.min.js"></script>
+</head>
+<body>
+  <header id="topo">
+    <div class="marca">
+      <h1>Explorador municipal</h1>
+      <span class="sub">Projeto contrapartidas da Portaria 808</span>
+    </div>
+
+    <div id="busca" class="busca" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+      <input id="busca-input" type="search" placeholder="Buscar município…"
+             autocomplete="off" aria-label="Buscar município por nome" aria-controls="busca-lista">
+      <ul id="busca-lista" role="listbox" hidden></ul>
+    </div>
+
+    <nav id="abas" role="tablist" aria-label="Visualização">
+      <button role="tab" data-aba="dispersao" aria-selected="true">Dispersão</button>
+      <button role="tab" data-aba="mapa" aria-selected="false">Mapa</button>
+      <button role="tab" data-aba="tabela" aria-selected="false">Tabela</button>
+      <button role="tab" data-aba="sobre" aria-selected="false">Sobre</button>
+    </nav>
+
+    <button id="btn-intro" class="btn-icone" type="button" title="Como ler este explorador" aria-label="Como ler este explorador">?</button>
+    <button id="btn-tema" class="btn-icone" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+    </button>
+  </header>
+
+  <div id="corpo">
+    <!-- Barra lateral: temas e indicadores. Recolhível. -->
+    <aside id="lateral" aria-label="Temas e indicadores">
+      <div class="lat-topo">
+        <input id="ind-filtro" type="search" placeholder="Filtrar indicadores…" aria-label="Filtrar indicadores" autocomplete="off">
+        <div id="eixo-alvo" class="seg" hidden role="group" aria-label="O clique no indicador define o eixo">
+          <span>Clique define:</span>
+          <button type="button" data-eixo="x">eixo X</button>
+          <button type="button" data-eixo="y" class="ativo">eixo Y</button>
+        </div>
+      </div>
+      <div id="temas"></div>
+    </aside>
+    <button id="lat-toggle" class="aba-lateral" type="button" aria-controls="lateral" aria-expanded="true" title="Recolher painel de indicadores">‹</button>
+
+    <main id="principal">
+      <!-- MAPA -->
+      <section id="v-mapa" class="vista" data-vista="mapa">
+        <div id="mapa"></div>
+        <div id="mapa-carregando" class="carregando">Carregando…</div>
+        <div id="mapa-titulo" class="cartao-flutuante"></div>
+        <div id="legenda" class="cartao-flutuante"></div>
+        <div id="mapa-chip" class="chip-destaque" hidden><span></span><button type="button" aria-label="Limpar destaque" title="Limpar destaque">×</button></div>
+        <div id="dica" class="dica" hidden></div>
+      </section>
+
+      <!-- DISPERSÃO -->
+      <section id="v-dispersao" class="vista" data-vista="dispersao" hidden>
+        <div class="barra-ferramentas">
+          <label>X <select id="sc-x"></select></label>
+          <label class="chk"><input id="sc-logx" type="checkbox"> log</label>
+          <label>Y <select id="sc-y"></select></label>
+          <label class="chk"><input id="sc-logy" type="checkbox"> log</label>
+          <label>Cor <select id="sc-cor"></select></label>
+          <label class="chk"><input id="sc-tam" type="checkbox" checked> tamanho = população</label>
+          <span id="sc-info" class="info"></span>
+        </div>
+        <div id="sc-area">
+          <canvas id="sc-canvas"></canvas>
+          <canvas id="sc-dest"></canvas>
+          <svg id="sc-svg"></svg>
+          <div id="sc-chip" class="chip-destaque" hidden><span></span><button type="button" aria-label="Limpar destaque" title="Limpar destaque">×</button></div>
+          <div id="sc-dica" class="dica" hidden></div>
+        </div>
+        <div id="sc-legenda" class="legenda-linha"></div>
+      </section>
+
+      <!-- TABELA -->
+      <section id="v-tabela" class="vista" data-vista="tabela" hidden>
+        <div class="barra-ferramentas">
+          <label>Tema <select id="tb-tema"></select></label>
+          <input id="tb-texto" type="search" placeholder="Filtrar por nome…" aria-label="Filtrar municípios por nome">
+          <label>UF <select id="tb-uf"><option value="">todas</option></select></label>
+          <label>Região <select id="tb-regiao"><option value="">todas</option></select></label>
+          <label>Tipo <select id="tb-tipo"><option value="">todos</option></select></label>
+          <label class="chk"><input id="tb-pre" type="checkbox"> só pré-selecionados</label>
+          <span class="espaco"></span>
+          <span id="tb-info" class="info"></span>
+          <button id="tb-xlsx-tema" type="button" class="btn">Excel (tema)</button>
+          <button id="tb-xlsx-tudo" type="button" class="btn">Excel (todos os indicadores)</button>
+        </div>
+        <div id="tb-rolagem">
+          <table id="tabela">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="tb-paginas" class="paginas"></div>
+      </section>
+
+      <!-- SOBRE -->
+      <section id="v-sobre" class="vista vista-texto" data-vista="sobre" hidden>
+        <article id="sobre"></article>
+      </section>
+    </main>
+
+    <button id="pn-toggle" class="aba-lateral" type="button" aria-controls="painel" aria-expanded="true" title="Recolher painel do município">›</button>
+    <!-- Painel do município selecionado -->
+    <aside id="painel" aria-label="Município selecionado">
+      <div id="pn-vazio" class="pn-vazio">
+        <p>Clique num município no mapa ou na dispersão, ou use a busca.</p>
+        <p class="nota">Cada indicador aparece com a distribuição de todos os municípios e a posição do selecionado nela.</p>
+      </div>
+      <div id="pn-conteudo" hidden>
+        <div class="pn-cabeca">
+          <h2 id="pn-nome"></h2>
+          <button id="pn-limpar" class="btn-icone" type="button" title="Limpar seleção" aria-label="Limpar seleção">×</button>
+        </div>
+        <p id="pn-sub" class="pn-sub"></p>
+        <div id="pn-chaves" class="pn-chaves"></div>
+        <div class="pn-controles">
+          <label>Tema <select id="pn-tema"></select></label>
+          <div class="seg" role="group" aria-label="Comparar com">
+            <span>Comparar com</span>
+            <button type="button" data-ref="br" class="ativo">Brasil</button>
+            <button type="button" data-ref="uf">UF</button>
+            <button type="button" data-ref="porte">mesmo porte</button>
+          </div>
+        </div>
+        <div id="pn-lista"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="ficha" class="ficha" hidden></div>
+
+  <!-- Apresentação: o problema e o caminho até a dispersão. Abre na entrada e
+       volta pelo botão "?" do topo. -->
+  <dialog id="intro" aria-labelledby="intro-titulo">
+    <button id="intro-x" class="btn-icone intro-x" type="button" aria-label="Fechar">×</button>
+    <h2 id="intro-titulo">Onde aplicar a contrapartida de 0,5%?</h2>
+    <div id="intro-texto"></div>
+    <div class="intro-pe">
+      <label class="chk"><input id="intro-nao" type="checkbox"> não mostrar de novo</label>
+      <button id="intro-ok" class="btn" type="button" autofocus>Explorar a dispersão</button>
+    </div>
+  </dialog>
+
+  <script src="./js/vendor/xlsx.full.min.js" defer></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
