@@ -87,8 +87,8 @@ export const COR_SEM_DADO = '#d9d9d5';
 // Rampa sequencial de um matiz (azul), clara -> escura.
 export const RAMPA = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
 const COR_TIPO = { A: '#257de0', B: '#f47230', C: '#00b894', D: '#f2a600' };
-const ORDINAIS = new Set(['porte', 'tip_nivel', 'capag']);
-const INVERTER = new Set(['capag', 'rank_demanda', 'rank_capacidade']); // menor = melhor
+const ORDINAIS = new Set(['porte', 'tip_nivel', 'capag', 'regic_hierarquia']);
+const INVERTER = new Set(['capag', 'regic_hierarquia', 'rank_demanda', 'rank_capacidade']); // primeira categoria (ou menor valor) = topo
 
 // Escala de cor de um indicador: { tipo, cor(v), classes:[{rotulo, cor, n}] }.
 const cacheEscala = new Map();
