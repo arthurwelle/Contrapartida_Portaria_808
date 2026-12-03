@@ -16,6 +16,7 @@ data/municipios.csv um município por linha, só os indicadores do site
 data/meta.json      temas, indicadores, rótulos, formatos, definições e fontes
 data/bbox_mun.csv   caixa de cada município, para o zoom da busca
 geo/                malha municipal 2022 e contorno das UFs em PMTiles (geobr)
+img/                figuras da aba Sobre (as da apresentação do método, vindas de ../IMG/)
 ```
 
 ## Como atualizar os dados
@@ -29,6 +30,13 @@ da varredura terminar) sai do site sozinho e volta quando a coluna existir.
 
 A malha é a mesma do site dos Censos (`geobr::read_municipality(2022)`, camada
 `mun`, chave `code_muni`) e não muda com os dados.
+O z2 da malha municipal foi acrescentado depois (03/12/2026) juntando os tiles
+do z3, porque em tela estreita ou baixa o Brasil inteiro só cabe abaixo do z3 e
+o zoom-out parava com o país cortado. Se a malha for regerada com tippecanoe,
+usar `-Z2`.
+
+As figuras de `img/` são copiadas de `../IMG/` pelo bloco `figuras` de
+`10_FIA_Explorador.Rmd`; rodar de novo depois de `8_FIA_Graficos.Rmd`.
 
 ## Testar localmente
 

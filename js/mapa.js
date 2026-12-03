@@ -19,9 +19,10 @@ export function iniciarMapa() {
     container: 'mapa',
     bounds: BRASIL,
     fitBoundsOptions: { padding: 20 },
-    // A malha começa no z3. Em tela estreita o Brasil inteiro caberia num zoom
-    // menor, onde não há tile e o mapa ficaria vazio: o piso é o z3.
-    minZoom: 3, maxZoom: 11,
+    // A malha começa no z2 (gerado juntando os tiles do z3): em tela estreita ou
+    // baixa o Brasil inteiro só cabe abaixo do z3, e com piso no z3 o zoom-out
+    // parava com o país cortado.
+    minZoom: 2, maxZoom: 11,
     attributionControl: { compact: true, customAttribution: 'Malha: IBGE via geobr' },
     style: {
       version: 8,
@@ -55,6 +56,7 @@ export function iniciarMapa() {
     },
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.addControl(new ControleBrasil(), 'top-right');
 
   map.on('load', () => {
     pronto = true;
@@ -167,3 +169,17 @@ function marcarSelecao(cod, voar) {
 }
 
 export function voarPara(cod) { marcarSelecao(cod, true); }
+
+// Botão "Brasil inteiro": volta ao enquadramento inicial depois de um zoom.
+class ControleBrasil {
+  onAdd(m) {
+    this.el = document.createElement('div');
+    this.el.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+    this.el.innerHTML = '<button type="button" class="ctrl-brasil" title="Ver o Brasil inteiro" aria-label="Ver o Brasil inteiro">'
+      + '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'
+      + '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>';
+    this.el.querySelector('button').addEventListener('click', () => m.fitBounds(BRASIL, { padding: 20, duration: 600 }));
+    return this.el;
+  }
+  onRemove() { this.el.remove(); }
+}
